@@ -1,0 +1,35 @@
+#使编辑器识别静态语法
+self.redis_client = redis.Redis(host=os.getenv("REDIS_HOST", "localhost"), port=int(os.getenv("REDIS_PORT", 6379)), db=int(os.getenv("REDIS_DB_NAME", 0)), decode_responses=True)
+
+比如我实例化Redis类时，传了最后一个参数decode_responses=True，编辑器用波浪线提示未解析的参数
+在 PyCharm 中，redis.Redis() 提示“未解析的参数（Unresolved parameter reference）”主要是因为 redis-py 库的源码在初始化时大量使用了 **kwargs 来接收连接参数，而 PyCharm 的静态分析器无法直接穿透到底层去解析这些动态传入的参数。
+
+解决方法：
+安装 types-redis 类型存根
+cd backend
+source .venv/Scripts/activate //先激活当前虚拟环境
+pip install types-redis
+(
+如果提示
+$ pip install types-redis
+bash: pip: command not found
+(backend)
+
+查看pip是否安装
+$ pip --version
+bash: pip: command not found
+(backend)
+
+$ pip3 --version
+pip 25.0.1 from D:\phpstudy_pro\WWW\xxx\backend\.venv\Lib\site-packages\pip (python 3.12)
+(backend)
+
+之所以出现 pip 找不到而 pip3 正常，是因为在你的虚拟环境（Windows 系统）中，包管理器的可执行文件被命名为 pip3.exe，而没有生成 pip.exe 的别名。这在 Python 3.12 中是非常正常的现象。
+既然 pip3 可以正常使用，你以后在虚拟环境中都可以直接用 pip3 来代替 pip，在终端执行以下命令来安装类型存根：
+pip3 install types-redis
+
+也可以直接使用 Python 模块的方式来安装
+python -m pip install types-redis
+)
+
+安装以后如果波浪线还没有消失，可以重启编辑

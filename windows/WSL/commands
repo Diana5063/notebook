@@ -1,0 +1,257 @@
+#常用命令
+用途	命令
+查看 Docker/WSL 状态	wsl -l -v
+重启 Docker 后端	wsl --shutdown
+进入 Linux	wsl
+进入 Docker VM	wsl -d docker-desktop
+查看端口	ss -tulpn
+查看磁盘	df -h
+释放内存	wsl --shutdown
+查看 Docker 占用	docker system df
+
+
+
+更多命令
+1. 查看 WSL 状态
+查看已安装发行版
+wsl -l -v
+
+示例：
+
+  NAME                   STATE           VERSION
+* Ubuntu                 Running         2
+  docker-desktop         Running         2
+  docker-desktop-data    Running         2
+
+说明：
+
+VERSION 2 = WSL2
+docker-desktop = Docker Desktop 后端
+查看详细状态
+wsl --status
+示例：
+
+Default Distribution: Ubuntu
+Default Version: 2
+2. 启动 / 关闭 WSL
+启动默认 Linux
+wsl
+
+进入：
+
+username@PC:~$
+启动指定发行版
+wsl -d Ubuntu
+
+例如 Docker：
+
+wsl -d docker-desktop
+关闭所有 WSL
+wsl --shutdown
+
+常用于：
+
+Docker 卡死
+WSL 内存释放
+网络异常
+重启某个发行版
+wsl --terminate Ubuntu
+3. 查看 WSL 发行版
+wsl --list
+
+简写：
+
+wsl -l
+
+包含停止的：
+
+wsl -l -v
+4. 设置默认 WSL
+
+设置默认发行版：
+
+wsl --set-default Ubuntu
+
+设置默认版本：
+
+wsl --set-default-version 2
+5. 进入 Docker Desktop WSL
+
+查看：
+
+wsl -l -v
+
+通常：
+
+docker-desktop
+docker-desktop-data
+
+进入：
+
+wsl -d docker-desktop
+
+查看：
+
+ls
+6. WSL 文件访问
+Windows访问Linux
+
+路径：
+
+\\wsl$
+
+资源管理器打开：
+
+\\wsl$\Ubuntu\home
+Linux访问Windows
+
+挂载：
+
+/mnt/c
+/mnt/d
+
+例如：
+
+cd /mnt/d/software
+
+对应：
+
+D:\software
+7. WSL 磁盘空间管理（Docker 很重要）
+
+查看：
+
+wsl --system df -h
+
+进入：
+
+df -h
+
+查看 Docker 占用：
+
+docker system df
+
+清理：
+
+docker system prune
+
+彻底：
+
+docker system prune -a
+
+⚠️ 会删除未使用镜像。
+
+8. WSL 导出 / 导入备份
+导出
+wsl --export Ubuntu D:\backup\ubuntu.tar
+导入
+wsl --import UbuntuNew D:\WSL D:\backup\ubuntu.tar
+9. 设置 WSL 内存限制
+
+编辑：
+
+C:\Users\<用户名>\.wslconfig
+
+例如：
+
+[wsl2]
+memory=8GB
+processors=4
+swap=2GB
+localhostForwarding=true
+
+应用：
+
+wsl --shutdown
+
+重新启动。
+
+10. WSL 网络相关
+
+查看 IP：
+
+ip addr
+
+或者：
+
+hostname -I
+
+查看端口：
+
+ss -tulpn
+
+例如 Redis：
+
+ss -tulpn | grep 6379
+11. WSL 服务管理
+
+Ubuntu：
+
+查看服务：
+
+systemctl list-units
+
+启动：
+
+sudo systemctl start nginx
+
+停止：
+
+sudo systemctl stop nginx
+12. WSL 更新
+
+查看版本：
+
+wsl --version
+
+更新：
+
+wsl --update
+13. WSL 重置
+
+停止：
+
+wsl --shutdown
+
+注销发行版：
+
+wsl --unregister Ubuntu
+
+⚠️ 会删除整个 Linux 环境。
+14. Docker + WSL 常用组合（你的环境重点）
+查看 Docker WSL
+wsl -l -v
+重启 Docker 后端
+wsl --shutdown
+
+然后重新打开 Docker Desktop。
+
+查看 Docker 数据位置
+wsl -d docker-desktop-data
+
+Docker 数据通常：
+
+/var/lib/docker
+查看 Redis 容器内部
+docker exec -it redis bash
+
+进入：
+
+redis-cli
+15. 常用排障组合
+Docker 卡住
+wsl --shutdown
+
+重新打开 Docker Desktop。
+
+查看资源占用
+
+Windows：
+
+tasklist | findstr vmmem
+
+WSL：
+
+top
+清理 WSL 内存
+wsl --shutdown

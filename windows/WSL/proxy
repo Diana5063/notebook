@@ -1,0 +1,63 @@
+#wsl-ubuntu修改代理的步骤
+
+PowerShell：
+notepad $env:USERPROFILE\.wslconfig
+
+改：
+[wsl2]
+networkingMode=mirrored
+autoProxy=false
+memory=16GB
+processors=8
+swap=4GB
+
+保存。
+
+然后：
+wsl --shutdown
+
+确认：
+wsl -l -v
+
+应该全部：
+Stopped
+
+Cmd重新进入：
+wsl -d Ubuntu-24.04
+
+检查：
+env | grep -i proxy
+
+正常：
+无输出
+
+
+如果以后需要 Clash 代理
+
+不要开启：
+autoProxy=true
+
+推荐手动：
+Ubuntu：
+
+export HTTP_PROXY=http://127.0.0.1:7897
+export HTTPS_PROXY=http://127.0.0.1:7897
+
+因为你的：
+networkingMode=mirrored
+
+理论上支持 localhost。
+
+验证：
+curl -I https://github.com
+ping -c 4 www.baidu.com
+
+
+#运行redis镜像
+docker run -d `
+--name redis `
+-p 6379:6379 `
+-v D:\software\DockerDesktopWSL\redis\redis74\data:/data `
+-v D:\software\DockerDesktopWSL\redis\redis74\config\redis.conf:/usr/local/etc/redis/redis.conf `
+redis:7.4 `
+redis-server /usr/local/etc/redis/redis.conf

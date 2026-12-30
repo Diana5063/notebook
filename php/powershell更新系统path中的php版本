@@ -1,0 +1,143 @@
+背景：当前使用的php版本是8.4.11，为修复漏洞而更新到8.5.12(下载地址:https://www.php.net/downloads.php?os=windows&osvariant=windows-downloads&version=8.5)
+环境：Windows 11 专业版、64 位系统，由于设置面板无法打开，通过 PowerShell 修改系统 PATH
+步骤：
+1. 以管理员身份打开 PowerShell
+在开始菜单搜索 PowerShell，右键选择 以管理员身份运行。
+
+2. 执行以下代码(新增php版本)
+把第一行的 D:\software\php-8.5.12-nts-Win32-vs17-x64 改成你实际解压的目录，该目录内应直接包含 php.exe。
+
+---------------------------------------------------------------------
+# 修改为新版 PHP 所在目录
+$phpDir = 'D:\software\php-8.5.12-nts-Win32-vs17-x64'
+
+if (-not (Test-Path -LiteralPath "$phpDir\php.exe")) {
+throw "此目录下没有 php.exe，请检查路径：$phpDir"
+}
+
+# 读取原系统 PATH，并备份到用户目录
+$oldPath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+$backup = Join-Path $env:USERPROFILE ("Path-backup-{0}.txt" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+Set-Content -LiteralPath $backup -Value $oldPath -Encoding UTF8
+
+# 将新版 PHP 放到系统 PATH 最前面，保留其他条目
+$entries = $oldPath -split ';' | Where-Object {
+$_.Trim() -ne '' -and $_.Trim().TrimEnd('\') -ine $phpDir.TrimEnd('\')
+}
+$newPath = (@($phpDir) + @($entries)) -join ';'
+
+# 永久保存系统 PATH
+[Environment]::SetEnvironmentVariable('Path', $newPath, 'Machine')
+
+# 同时让当前 PowerShell 立即使用新版 PHP
+$env:Path = "$phpDir;$env:Path"
+
+Write-Host "PATH 已更新，原值备份在：$backup"
+---------------------------------------------------------------------
+
+执行完成后输出：
+PATH 已更新，原值备份在：C:\Users\xxx\Path-backup-20261022-100117.txt
+
+3.执行以下代码(替换php版本)-不一定要执行
+
+---------------------------------------------------------------------
+$newPhp = 'D:\software\php-8.5.12-nts-Win32-vs17-x64'
+
+if (-not (Test-Path -LiteralPath "$newPhp\php.exe")) {
+    throw "没有找到 php.exe，请检查目录：$newPhp"
+}
+
+$oldPath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+
+# 备份原系统 PATH
+$backup = Join-Path $env:USERPROFILE ("Path-backup-{0}.txt" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+Set-Content -LiteralPath $backup -Value $oldPath -Encoding UTF8
+
+# 需要从 PATH 移除的旧条目
+$removePaths = @(
+    'D:\software\php-8.5.12-Win32-vs17-x64'
+    $newPhp
+)
+
+$entries = $oldPath -split ';' | Where-Object {
+    $_.Trim() -ne '' -and
+    $_.Trim().Trim('"').TrimEnd('\') -notin $removePaths
+}
+
+# 保存新版系统 PATH
+$newPath = (@($newPhp) + @($entries)) -join ';'
+[Environment]::SetEnvironmentVariable('Path', $newPath, 'Machine')
+
+# 当前窗口立即优先使用新版
+$env:Path = "$newPhp;$env:Path"
+
+Write-Host "系统 PATH 已更新，备份文件：$backup"
+---------------------------------------------------------------------
+
+执行完成后输出：
+系统 PATH 已更新，备份文件：C:\Users\xxx\Path-backup-20261022-102142.txt
+
+4.查看最新path内容
+PS C:\WINDOWS\system32> [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
+
+5.整理path内容
+---------------------------------------------------------------------
+$phpDir = 'D:\software\php-8.5.12-nts-Win32-vs17-x64'
+$wpDir  = 'D:\software\wp-cli'
+$oldPhp = 'D:\software\php-8.4.11-nts-Win32-vs17-x64'
+
+if (-not (Test-Path "$phpDir\php.exe")) {
+    throw "找不到新版 php.exe"
+}
+if (-not (Test-Path "$wpDir\wp-cli.phar")) {
+    throw "找不到 $wpDir\wp-cli.phar"
+}
+
+# 备份两个永久 Path
+$original = @{
+    Machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    User    = [Environment]::GetEnvironmentVariable('Path', 'User')
+}
+
+$backup = Join-Path $env:USERPROFILE (
+    'Path-backup-{0}.json' -f (Get-Date -Format 'yyyyMMdd-HHmmss')
+)
+$original | ConvertTo-Json | Set-Content -LiteralPath $backup -Encoding UTF8
+
+# 忽略大小写、引号和末尾反斜杠来识别重复项
+function Get-PathKey([string]$entry) {
+    $entry.Trim().Trim('"').TrimEnd('\').ToLowerInvariant()
+}
+
+$seen = @{}
+$oldKey = Get-PathKey $oldPhp
+$cleaned = @{}
+
+foreach ($scope in @('Machine', 'User')) {
+    $items = @($original[$scope] -split ';')
+
+    if ($scope -eq 'Machine') {
+        $items = @($phpDir, $wpDir) + $items
+    }
+
+    $result = @(
+        foreach ($item in $items) {
+            $entry = $item.Trim()
+            $key = Get-PathKey $entry
+
+            if ($key -and $key -ne $oldKey -and -not $seen.ContainsKey($key)) {
+                $seen[$key] = $true
+                $entry
+            }
+        }
+    )
+
+    $cleaned[$scope] = $result -join ';'
+}
+
+foreach ($scope in @('Machine', 'User')) {
+    [Environment]::SetEnvironmentVariable('Path', $cleaned[$scope], $scope)
+}
+
+Write-Host "Path 已整理，备份文件：$backup"
+---------------------------------------------------------------------
